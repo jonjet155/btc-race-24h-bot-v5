@@ -41,7 +41,7 @@ const WASH_DEEP_SL = 0.02;
 const WASH_TIME_STOP = 420;
 const WASH_MAX_EPISODES = 2; // per depth class
 const WASH_EXIT_COOLDOWN = 15;
-const SCALP_DIP = 0.004; // 0.4% below EMA(20)
+const SCALP_DIP = 0.0045; // 0.45% below EMA(20) (plateau midpoint; 0.4% and 0.5% gave identical action logs, entry dip was already >= 0.5%)
 const SCALP_RSI_MAX = 48;
 const SCALP_SIZE_FRAC_NUM = 1n; // 25% of cash
 const SCALP_SIZE_FRAC_DEN = 4n;
@@ -164,13 +164,11 @@ function onBatch(state: BarsState, batch: Batch): OrderInput[] {
     if (f.status !== 'filled') continue;
     fillsTotal++;
     if (f.side === 'buy') {
-      const kind = (f.client_id.startsWith('w') ? 'wash' : f.client_id.startsWith('a') ? 'insurance' : 'scalp') as string;
-      // Buy client ids: wS< n > / wD< n > (washout), s< n > (scalp), a< n > (insurance).
+      // Buy client ids: wS<n> / wD<n> (washout), s<n> (scalp), a<n> (insurance).
       let lotKind: LotKind = 'scalp';
       if (f.client_id.startsWith('wS')) lotKind = 'wash-shallow';
       else if (f.client_id.startsWith('wD')) lotKind = 'wash-deep';
       else if (f.client_id.startsWith('a')) lotKind = 'insurance';
-      void kind;
       lots.set(f.client_id, {
         id: f.client_id,
         kind: lotKind,
